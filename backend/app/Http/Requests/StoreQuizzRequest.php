@@ -23,7 +23,7 @@ class StoreQuizzRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => 'required|string|alpha_num|min:3|max:255',
+            'title' => 'required|string|min:3|max:255',
         ];
     }
 
@@ -32,7 +32,6 @@ class StoreQuizzRequest extends FormRequest
         return [
             'title.required' => 'Le titre est requis.',
             'title.string' => 'Le titre doit être une chaîne de caractères.',
-            'title.alpha_num' => 'Le titre doit être alphanumérique.',
             'title.min' => 'Le titre doit contenir au moins :min caractères.',
             'title.max' => 'Le titre ne peut pas dépasser :max caractères.',
         ];

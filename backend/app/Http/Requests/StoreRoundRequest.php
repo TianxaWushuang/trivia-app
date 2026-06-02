@@ -24,7 +24,7 @@ class StoreRoundRequest extends FormRequest
     {
         return [
             'quizz_id' => 'required|exists:quizzes,id',
-            'title' => 'required|string|alpha_num|max:255',
+            'title' => 'required|string|max:255',
             'order' => 'required|integer|min:1',
         ];
     }
@@ -45,7 +45,6 @@ class StoreRoundRequest extends FormRequest
             'quizz_id.exists' => 'Le ":attribute" sélectionné est invalide.',
             'title.required' => 'Le champ ":attribute" est requis.',
             'title.string' => 'Le champ ":attribute" doit être une chaîne de caractères.',
-            'title.alpha_num' => 'Le champ ":attribute" doit être alphanumérique.',
             'title.max' => 'Le champ ":attribute" ne peut pas dépasser :max caractères.',
             'order.required' => 'Le champ ":attribute" est requis.',
             'order.integer' => 'Le champ ":attribute" doit être un entier.',
