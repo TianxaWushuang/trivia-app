@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Theme;
+use App\Http\Requests\StoreThemeRequest;
+use App\Http\Requests\UpdateThemeRequest;
+use App\Http\Resources\ThemeResource;
+
+class ThemeController extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index()
+    {
+        $themes = ThemeResource::collection(Theme::with('round')->where('status', 1)->paginate(10));
+        return response()->json($themes);
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(StoreThemeRequest $request)
+    {
+        $data = $request->validated();
+        $theme = Theme::create($data);
+        return response()->json(new ThemeResource($theme), 201);
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(string $id)
+    {
+        $theme = Theme::with('round')->findOrFail($id);
+        return response()->json(new ThemeResource($theme));
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(UpdateThemeRequest $request, string $id)
+    {
+        $theme = Theme::findOrFail($id);
+        $data = $request->validated();
+        $theme->update($data);
+        return response()->json(new ThemeResource($theme));
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(string $id)
+    {
+        $theme = Theme::findOrFail($id);
+        $theme->update(['status' => 0]);
+
+        return response()->json(null, 204);
+    }
+}

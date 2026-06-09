@@ -64,6 +64,7 @@ class QuizzController extends Controller
     {
         $quizz = Quizz::findOrFail($id);
         $quizz->update(['status' => 0]);
+        
         return response()->json(null, 204);
     }
 }
