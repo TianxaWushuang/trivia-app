@@ -21,8 +21,15 @@ class PlayerResource extends JsonResource
             'code' => $this->code,
             'points' => $this->points,
             'status' => $this->status,
-            'created_at' => $this->created_at->format('d-m-Y H:i:s'),
-            'updated_at' => $this->updated_at->format('d-m-Y H:i:s'),
+            'average_score' => $this->average_score,
+            'total_games' => $this->total_games,
+            'total_wins' => $this->total_wins,
+            'current_streak' => $this->current_streak,
+            'longest_win_streak' => $this->longest_win_streak,
+            'longest_loss_streak' => $this->longest_loss_streak,
+            'win_rate' => $this->win_rate,
+            'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }

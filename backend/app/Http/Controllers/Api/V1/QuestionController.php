@@ -58,7 +58,7 @@ class QuestionController extends Controller
         ], $mediaData));
 
         return response()->json([
-            'message'  => 'La question a été créée avec succès.',
+            'message'  => 'La question a été créée.',
             'question' => new QuestionResource($question)
         ], 201);
     }
@@ -112,9 +112,9 @@ class QuestionController extends Controller
         $question->update($updateData);
 
         return response()->json([
-            'message'  => 'La question a été mise à jour avec succès.',
+            'message'  => 'La question a été mise à jour.',
             'question' => new QuestionResource($question)
-        ]);
+        ], 200);
     }
 
     /**
@@ -132,7 +132,19 @@ class QuestionController extends Controller
         $question->update(['status' => 0]);
 
         return response()->json([
-            'message' => 'La question a été supprimée avec succès.'
-        ], 204);
+            'message' => 'La question a été supprimée.'
+        ], 200);
+    }
+
+    // Custom method to restore a question
+    public function restore(string $id): JsonResponse
+    {
+        $question = Question::findOrFail($id);
+        $question->update(['status' => 1]);
+
+        return response()->json([
+            'message' => 'La question a été restaurée.',
+            'question' => new QuestionResource($question)
+        ], 200);
     }
 }

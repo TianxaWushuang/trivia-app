@@ -16,13 +16,13 @@ class ThemeResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'round_id' => $this->round_id,
             'title' => $this->title,
-            'order' => $this->order,
+            'order' => (int) $this->order,
             'status' => $this->status,
-            'questions_count' => $this->questions()->count(),
-            'created_at' => $this->created_at->format('d-m-Y H:i:s'),
-            'updated_at' => $this->updated_at->format('d-m-Y H:i:s'),
-            'round' => new RoundResource($this->whenLoaded('round')),
+            'questions_count' => $this->whenCounted('questions'),
+            'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }

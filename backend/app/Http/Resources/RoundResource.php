@@ -16,12 +16,14 @@ class RoundResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'quizz_id' => $this->quizz_id,
             'title' => $this->title,
-            'order' => $this->order,
+            'order' => (int) $this->order,
             'status' => $this->status,
-            'created_at' => $this->created_at->format('d-m-Y H:i:s'),
-            'updated_at' => $this->updated_at->format('d-m-Y H:i:s'),
-            'quizz' => new QuizzResource($this->whenLoaded('quizz')),
+            'themes_count' => $this->whenCounted('themes'),
+            // 'quizz' => new QuizzResource($this->whenLoaded('quizz')),
+            'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }

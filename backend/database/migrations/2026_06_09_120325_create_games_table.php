@@ -13,6 +13,12 @@ return new class extends Migration
     {
         Schema::create('games', function (Blueprint $table) {
             $table->id();
+            $table->unsignedBigInteger('quizz_id');
+            $table->unsignedBigInteger('host_id');
+            $table->string('room_code')->unique();
+            $table->tinyInteger('current_round_id')->nullable();
+            $table->tinyInteger('current_question_id')->nullable();
+            $table->tinyInteger('status')->default(1);
             $table->timestamps();
         });
     }

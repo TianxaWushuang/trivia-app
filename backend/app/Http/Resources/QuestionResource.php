@@ -21,7 +21,6 @@ class QuestionResource extends JsonResource
             'points' => $this->points,
             'media_url' => $this->media_url,
             'status' => $this->status,
-            'theme' => new ThemeResource($this->whenLoaded('theme')),
         ];
     }
 }

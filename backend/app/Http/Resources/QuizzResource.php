@@ -18,8 +18,9 @@ class QuizzResource extends JsonResource
             'id' => $this->id,
             'title' => $this->title,
             'status' => $this->status,
-            'created_at' => $this->created_at->format('l, F j, Y'),
-            'updated_at' => $this->updated_at->format('d-m-Y H:i:s'),
+            'rounds_count' => $this->whenCounted('rounds'),
+            'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }

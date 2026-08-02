@@ -26,7 +26,10 @@ class RoundController extends Controller
     {
         $data = $request->validated();
         $round = Round::create($data);
-        return response()->json(new RoundResource($round), 201);
+        return response()->json([
+            'message' => 'Le round a été créé.',
+            'round' => new RoundResource($round)
+        ], 201);
     }
 
     /**
@@ -49,7 +52,10 @@ class RoundController extends Controller
             'order' => 'required|integer|min:1',
         ]);
         $round->update($data);
-        return response()->json(new RoundResource($round));
+        return response()->json([
+            'message' => 'Le round a été mis à jour.',
+            'round' => new RoundResource($round)
+        ]);
     }
 
     /**
@@ -58,7 +64,22 @@ class RoundController extends Controller
     public function destroy(string $id)
     {
         $round = Round::findOrFail($id);
-        $round->delete();
-        return response()->json(null, 204);
+        $round->update(['status' => 0]);
+
+        return response()->json([
+            'message' => 'Le round a été supprimé.'
+        ], 200);
+    }
+
+    // Custom method to restore a round
+    public function restore(string $id)
+    {
+        $round = Round::findOrFail($id);
+        $round->update(['status' => 1]);
+
+        return response()->json([
+            'message' => 'Le round a été restauré.',
+            'round' => new RoundResource($round)
+        ], 200);
     }
 }

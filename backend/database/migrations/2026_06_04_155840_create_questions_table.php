@@ -16,7 +16,7 @@ return new class extends Migration
             $table->unsignedBigInteger('theme_id');
             $table->string('type')->default('text');
             $table->string('content');
-            $table->string('solution');
+            $table->string('answer');
             $table->integer('points');
             $table->string('media_path')->nullable();
             $table->string('original_name')->nullable();

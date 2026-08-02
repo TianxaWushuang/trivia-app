@@ -26,7 +26,10 @@ class ThemeController extends Controller
     {
         $data = $request->validated();
         $theme = Theme::create($data);
-        return response()->json(new ThemeResource($theme), 201);
+        return response()->json([
+            'message' => 'Le thème a été créé.',
+            'theme' => new ThemeResource($theme)
+        ], 201);
     }
 
     /**
@@ -46,7 +49,10 @@ class ThemeController extends Controller
         $theme = Theme::findOrFail($id);
         $data = $request->validated();
         $theme->update($data);
-        return response()->json(new ThemeResource($theme));
+        return response()->json([
+            'message' => 'Le thème a été mis à jour.',
+            'theme' => new ThemeResource($theme)
+        ]);
     }
 
     /**
@@ -57,6 +63,20 @@ class ThemeController extends Controller
         $theme = Theme::findOrFail($id);
         $theme->update(['status' => 0]);
 
-        return response()->json(null, 204);
+        return response()->json([
+            'message' => 'le thème a été supprimé.'
+            ], 200);
+    }
+
+    // Custom method to restore a theme
+    public function restore(string $id)
+    {
+        $theme = Theme::findOrFail($id);
+        $theme->update(['status' => 1]);
+
+        return response()->json([
+            'message' => 'Le thème a été restauré.',
+            'theme' => new ThemeResource($theme)
+        ]);
     }
 }

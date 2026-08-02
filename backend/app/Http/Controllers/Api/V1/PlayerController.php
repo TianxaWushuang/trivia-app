@@ -28,7 +28,10 @@ class PlayerController extends Controller
         $data = $request->validated();
         $data['status'] = 1;
         $player = Player::create($data);
-        return response()->json(new PlayerResource($player), 201);
+        return response()->json([
+            'message' => 'Compte créé.',
+            'player' => new PlayerResource($player)
+        ], 201);
     }
 
     /**
@@ -48,7 +51,10 @@ class PlayerController extends Controller
         $player = Player::findOrFail($id);
         $data = $request->validated();
         $player->update($data);
-        return response()->json(new PlayerResource($player));
+        return response()->json([
+            'message' => 'Informations mises à jour.',
+            'player' => new PlayerResource($player)
+        ]);
     }
 
     /**
@@ -60,8 +66,19 @@ class PlayerController extends Controller
         $player->update(['status' => 0]);
 
         return response()->json([
-            'message' => 'Le joueur a été supprimé avec succès.'
-        ], 204);
+            'message' => 'Compte supprimé.'
+        ], 200);
+    }
+
+    public function restore(string $id): JsonResponse
+    {
+        $player = Player::findOrFail($id);
+        $player->update(['status' => 1]);
+
+        return response()->json([
+            'message' => 'Compte restauré.',
+            'player' => new PlayerResource($player)
+        ], 200);
     }
 
     /**

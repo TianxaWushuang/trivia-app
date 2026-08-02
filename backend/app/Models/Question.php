@@ -13,6 +13,7 @@ class Question extends Model
     protected $fillable = [
         'content',
         'type',
+        'answer',
         'points',
         'media_path',
         'original_name',
@@ -25,7 +26,9 @@ class Question extends Model
         'type' => QuestionType::class,
     ];
 
-    protected $appends = ['media_url'];
+    protected $appends = [
+        'media_url',
+    ];
 
     protected function mediaUrl(): Attribute
     {

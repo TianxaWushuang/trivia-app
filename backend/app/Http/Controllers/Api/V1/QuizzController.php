@@ -15,7 +15,7 @@ class QuizzController extends Controller
      */
     public function index()
     {
-        $quizzs = QuizzResource::collection(Quizz::where('status', 1)->paginate(10));
+        $quizzs = QuizzResource::collection(Quizz::query()->where('status', '=', 1)->paginate(10));
         return response()->json($quizzs);
     }
 
@@ -26,7 +26,10 @@ class QuizzController extends Controller
     {
         $data = $request->validated();
         $quizz = Quizz::create($data);
-        return response()->json(new QuizzResource($quizz), 201);
+        return response()->json([
+            'message' => 'Le quizz a été créé.',
+            'quizz' => new QuizzResource($quizz)
+        ], 201);
     }
 
     /**
@@ -54,7 +57,10 @@ class QuizzController extends Controller
             'title' => 'required|string|min:3|max:255',
         ]);
         $quizz->update($data);
-        return response()->json(new QuizzResource($quizz));
+        return response()->json([
+            'message' => 'Le quizz a été mis à jour.',
+            'quizz' => new QuizzResource($quizz)
+        ], 200);
     }
 
     /**
@@ -64,7 +70,21 @@ class QuizzController extends Controller
     {
         $quizz = Quizz::findOrFail($id);
         $quizz->update(['status' => 0]);
-        
-        return response()->json(null, 204);
+
+        return response()->json([
+            'message' => 'Le quizz a été supprimé.'
+        ], 200);
+    }
+
+    // Custom method to restore a quizz
+    public function restore(string $id)
+    {
+        $quizz = Quizz::findOrFail($id);
+        $quizz->update(['status' => 1]);
+
+        return response()->json([
+            'message' => 'Le quizz a été restauré.',
+            'quizz' => new QuizzResource($quizz)
+        ], 200);
     }
 }
