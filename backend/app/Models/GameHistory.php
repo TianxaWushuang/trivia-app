@@ -7,7 +7,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class GameHistory extends Model
 {
+    protected function casts(): array
+    {
+        return [
+            'started_at' => 'datetime',
+            'ended_at' => 'datetime',
+        ];
+    }
+
     protected $fillable = [
+        'quizz_id',
+        'host_id',
+        'winner_id',
         'started_at',
         'ended_at',
     ];
@@ -27,13 +38,4 @@ class GameHistory extends Model
         return $this->belongsTo(Player::class, 'winner_id');
     }
 
-    public function currentRound() : BelongsTo
-    {
-        return $this->belongsTo(Round::class, 'current_round_id');
-    }
-
-    public function currentQuestion() : BelongsTo
-    {
-        return $this->belongsTo(Question::class, 'current_question_id');
-    }
 }

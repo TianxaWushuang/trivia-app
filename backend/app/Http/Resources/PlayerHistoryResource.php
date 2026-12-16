@@ -19,6 +19,7 @@ class PlayerHistoryResource extends JsonResource
             'player_id' => $this->player_id,
             'match_id' => $this->match_id,
             'final_score' => $this->final_score,
+            'is_winner' => $this->is_winner,
         ];
     }
 }

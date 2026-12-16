@@ -7,22 +7,27 @@ use App\Models\Theme;
 use App\Http\Requests\StoreThemeRequest;
 use App\Http\Requests\UpdateThemeRequest;
 use App\Http\Resources\ThemeResource;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class ThemeController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request): JsonResponse
     {
-        $themes = ThemeResource::collection(Theme::with('round')->where('status', 1)->paginate(10));
+        $filters = $request->validate(['status' => 'sometimes|integer|in:0,1']);
+        $themes = ThemeResource::collection(
+            Theme::with('round')->where('status', $filters['status'] ?? 1)->paginate(10)
+        );
         return response()->json($themes);
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreThemeRequest $request)
+    public function store(StoreThemeRequest $request): JsonResponse
     {
         $data = $request->validated();
         $theme = Theme::create($data);
@@ -35,7 +40,7 @@ class ThemeController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(string $id): JsonResponse
     {
         $theme = Theme::with('round')->findOrFail($id);
         return response()->json(new ThemeResource($theme));
@@ -44,7 +49,7 @@ class ThemeController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateThemeRequest $request, string $id)
+    public function update(UpdateThemeRequest $request, string $id): JsonResponse
     {
         $theme = Theme::findOrFail($id);
         $data = $request->validated();
@@ -58,20 +63,20 @@ class ThemeController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(string $id): JsonResponse
     {
         $theme = Theme::findOrFail($id);
         $theme->update(['status' => 0]);
 
         return response()->json([
-            'message' => 'le thème a été supprimé.'
-            ], 200);
+            'message' => 'Le thème a été supprimé.'
+        ], 200);
     }
 
     // Custom method to restore a theme
-    public function restore(string $id)
+    public function restore(string $id): JsonResponse
     {
-        $theme = Theme::findOrFail($id);
+        $theme = Theme::where('status', 0)->findOrFail($id);
         $theme->update(['status' => 1]);
 
         return response()->json([

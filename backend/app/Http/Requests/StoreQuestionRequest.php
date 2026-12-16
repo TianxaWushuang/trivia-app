@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\QuestionType;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 
 class StoreQuestionRequest extends FormRequest
@@ -25,12 +26,13 @@ class StoreQuestionRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'theme_id' => ['required', Rule::exists('themes', 'id')->where('status', 1)],
             'content' => ['required', 'string', 'max:255'],
-            'points'  => ['required', 'integer', 'min:100'],
+            'points'  => ['required', 'integer', 'min:100', 'max:2147483647'],
             'type'    => ['required', new Enum(QuestionType::class)],
             'media'   => [
-                'exclude_if:type,text',
-                'required_unless:type,text',
+                Rule::excludeIf($this->input('type') === QuestionType::TEXT->value),
+                Rule::requiredIf($this->input('type') !== QuestionType::TEXT->value),
                 'file',
                 ...$this->getMediaRules()
             ],

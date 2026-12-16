@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateQuizzRequest extends FormRequest
 {
@@ -12,7 +13,7 @@ class UpdateQuizzRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -23,8 +24,15 @@ class UpdateQuizzRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => 'required|string|min:3|max:255|unique:quizzs,title,' . $this->route('id'),
-            'status' => 'nullable|integer|in:0,1',
+            'title' => [
+                'sometimes',
+                'required',
+                'string',
+                'min:3',
+                'max:255',
+                Rule::unique('quizzs', 'title')->ignore($this->route('quizz')),
+            ],
+            'status' => 'sometimes|integer|in:0,1',
         ];
     }
 
@@ -36,7 +44,6 @@ class UpdateQuizzRequest extends FormRequest
             'title.min' => 'Le titre doit contenir au moins :min caractères.',
             'title.max' => 'Le titre ne peut pas dépasser :max caractères.',
             'title.unique' => 'Ce titre est déjà utilisé. Veuillez en choisir un autre.',
-            'status' => 'Le statut n\'est pas valide.',
         ];
     }
 }

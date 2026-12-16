@@ -7,8 +7,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PlayerHistory extends Model
 {
+    protected function casts(): array
+    {
+        return [
+            'final_score' => 'integer',
+            'is_winner' => 'boolean',
+        ];
+    }
+
     protected $fillable = [
+        'player_id',
+        'match_id',
         'final_score',
+        'is_winner',
     ];
 
     public function player() : BelongsTo

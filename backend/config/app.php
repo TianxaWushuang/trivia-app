@@ -15,6 +15,13 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    'api_admin_emails' => array_values(array_filter(array_map(
+        'strtolower',
+        array_map('trim', explode(',', (string) env('API_ADMIN_EMAILS', '')))
+    ))),
+
+    'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

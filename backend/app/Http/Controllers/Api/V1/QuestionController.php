@@ -9,6 +9,7 @@ use App\Http\Requests\StoreQuestionRequest;
 use App\Http\Requests\UpdateQuestionRequest;
 use App\Http\Resources\QuestionResource;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class QuestionController extends Controller
@@ -16,9 +17,12 @@ class QuestionController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $questions = QuestionResource::collection(Question::with('theme')->where('status', 1)->paginate(10));
+        $filters = $request->validate(['status' => 'sometimes|integer|in:0,1']);
+        $questions = QuestionResource::collection(
+            Question::with('theme')->where('status', $filters['status'] ?? 1)->paginate(10)
+        );
         return response()->json($questions);
     }
 
@@ -48,14 +52,27 @@ class QuestionController extends Controller
                 'mime_type'     => $file->getMimeType(),
                 'size'          => $file->getSize(),
             ];
+
+            if ($mediaData['media_path'] === false) {
+                abort(500, 'Question media could not be stored.');
+            }
         }
 
-        $question = Question::create(array_merge([
-            'content' => $validated['content'],
-            'type'    => $validated['type'],
-            'points'  => $validated['points'],
-            'status'  => 1,
-        ], $mediaData));
+        try {
+            $question = Question::create(array_merge([
+                'theme_id' => $validated['theme_id'],
+                'content' => $validated['content'],
+                'type'    => $validated['type'],
+                'points'  => $validated['points'],
+                'status'  => 1,
+            ], $mediaData));
+        } catch (\Throwable $exception) {
+            if ($mediaData['media_path'] !== null) {
+                Storage::disk('public')->delete($mediaData['media_path']);
+            }
+
+            throw $exception;
+        }
 
         return response()->json([
             'message'  => 'La question a été créée.',
@@ -82,34 +99,57 @@ class QuestionController extends Controller
     {
         $question = Question::findOrFail($id);
         $validated = $request->validated();
+        $disk = Storage::disk('public');
+        $oldMediaPath = $question->media_path;
+        $newMediaPath = null;
+        $questionType = isset($validated['type']) ? QuestionType::from($validated['type']) : $question->type;
 
         $updateData = [
+            'theme_id' => $validated['theme_id'] ?? $question->theme_id,
             'content' => $validated['content'] ?? $question->content,
-            'type'    => $validated['type'] ?? $question->type,
+            'type'    => $questionType,
             'points'  => $validated['points'] ?? $question->points,
-            'status'  => $validated['status'] ?? $question->status,
+            'status' => $validated['status'] ?? $question->status,
         ];
 
-        // Handle media update
-        if ($request->hasFile('media') && isset($validated['type']) && $validated['type'] !== QuestionType::TEXT->value) {
-            // Delete old media if exists
-            if ($question->media_path) {
-                Storage::disk('public')->delete($question->media_path);
+        if ($questionType === QuestionType::TEXT) {
+            $updateData = array_merge($updateData, [
+                'media_path' => null,
+                'original_name' => null,
+                'mime_type' => null,
+                'size' => null,
+            ]);
+        } elseif ($request->hasFile('media')) {
+            $file = $request->file('media');
+            $folder = 'questions/' . $questionType->value;
+            $filename = 'trivia_' . $questionType->value . '_' . $file->hashName();
+            $newMediaPath = $file->storeAs($folder, $filename, 'public');
+
+            if ($newMediaPath === false) {
+                abort(500, 'Question media could not be stored.');
             }
 
-            $file = $request->file('media');
-            $folder = 'questions/' . $validated['type'];
-            $filename = 'trivia_' . $validated['type'] . '_' . $file->hashName();
-
             $updateData = array_merge($updateData, [
-                'media_path'    => $file->storeAs($folder, $filename, 'public'),
+                'media_path'    => $newMediaPath,
                 'original_name' => $file->getClientOriginalName(),
                 'mime_type'     => $file->getMimeType(),
                 'size'          => $file->getSize(),
             ]);
         }
 
-        $question->update($updateData);
+        try {
+            $question->update($updateData);
+        } catch (\Throwable $exception) {
+            if ($newMediaPath !== null) {
+                $disk->delete($newMediaPath);
+            }
+
+            throw $exception;
+        }
+
+        if ($oldMediaPath !== null && $oldMediaPath !== $question->media_path) {
+            $disk->delete($oldMediaPath);
+        }
 
         return response()->json([
             'message'  => 'La question a été mise à jour.',
@@ -123,12 +163,6 @@ class QuestionController extends Controller
     public function destroy(string $id): JsonResponse
     {
         $question = Question::findOrFail($id);
-
-        // Delete media if exists
-        if ($question->media_path) {
-            Storage::disk('public')->delete($question->media_path);
-        }
-
         $question->update(['status' => 0]);
 
         return response()->json([
@@ -139,7 +173,7 @@ class QuestionController extends Controller
     // Custom method to restore a question
     public function restore(string $id): JsonResponse
     {
-        $question = Question::findOrFail($id);
+        $question = Question::where('status', 0)->findOrFail($id);
         $question->update(['status' => 1]);
 
         return response()->json([

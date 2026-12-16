@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdatePlayerRequest extends FormRequest
 {
@@ -22,13 +23,13 @@ class UpdatePlayerRequest extends FormRequest
      */
     public function rules(): array
     {
-        $playerId = $this->route('player') ?? $this->route('player.id');
+        $playerId = $this->route('player');
 
         return [
-            'name' => 'sometimes|string|min:3|max:255|unique:players,name,' . $playerId,
-            'code' => 'sometimes|nullable|string|size:6',
-            'avatar_path' => 'sometimes|nullable|string',
-            'points' => 'sometimes|integer|min:0',
+            'name' => ['sometimes', 'string', 'min:3', 'max:255', Rule::unique('players', 'name')->ignore($playerId)],
+            'code' => ['sometimes', 'required', 'string', 'size:6', Rule::unique('players', 'code')->ignore($playerId)],
+            'avatar_path' => 'sometimes|nullable|string|max:255',
+            'points' => 'sometimes|integer|min:0|max:2147483647',
             'status' => 'sometimes|integer|in:0,1',
         ];
     }
@@ -41,7 +42,6 @@ class UpdatePlayerRequest extends FormRequest
             'name.max' => 'Le nom ne peut pas dépasser :max caractères.',
             'name.unique' => 'Ce nom de joueur est déjà utilisé.',
             'code.size' => 'Le code doit contenir exactement :size caractères.',
-            'status' => 'Le statut n\'est pas valide.',
         ];
     }
 }

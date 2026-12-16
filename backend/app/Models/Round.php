@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Round extends Model
 {
     protected $fillable = [
+        'quizz_id',
         'title',
         'order',
         'status',

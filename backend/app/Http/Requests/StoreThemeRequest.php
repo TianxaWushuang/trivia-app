@@ -23,9 +23,9 @@ class StoreThemeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'round_id' => 'required|exists:rounds,id',
+            'round_id' => 'required|exists:rounds,id,status,1',
             'title' => 'required|string|max:255',
-            'order' => 'required|integer|min:1',
+            'order' => 'required|integer|min:1|max:127',
         ];
     }
 

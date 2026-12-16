@@ -24,7 +24,7 @@ class UpdateRoundRequest extends FormRequest
     {
         return [
             'title' => 'sometimes|string|max:255',
-            'order' => 'sometimes|integer|min:1',
+            'order' => 'sometimes|integer|min:1|max:127',
             'status' => 'sometimes|integer|in:0,1',
         ];
     }
@@ -36,7 +36,6 @@ class UpdateRoundRequest extends FormRequest
             'title.max' => 'Le titre ne peut pas dépasser :max caractères.',
             'order.integer' => 'L\'ordre doit être un entier.',
             'order.min' => 'L\'ordre doit être au minimum 1.',
-            'status' => 'Le statut n\'est pas valide.',
         ];
     }
 }

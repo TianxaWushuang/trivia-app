@@ -16,10 +16,11 @@ class GameHistoryResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'game_id' => $this->game_id,
-            'round_id' => $this->round_id,
-            'theme_id' => $this->theme_id,
-            'question_id' => $this->question_id,
+            'quizz_id' => $this->quizz_id,
+            'host_id' => $this->host_id,
+            'winner_id' => $this->winner_id,
+            'started_at' => $this->started_at?->toIso8601String(),
+            'ended_at' => $this->ended_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

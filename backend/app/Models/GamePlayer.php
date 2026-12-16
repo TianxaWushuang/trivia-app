@@ -8,13 +8,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class GamePlayer extends Model
 {
     protected $fillable = [
+        'game_id',
+        'player_id',
         'score',
         'status',
     ];
 
     public function game() : BelongsTo
     {
-        return $this->belongsTo(GameHistory::class, 'game_id');
+        return $this->belongsTo(Game::class, 'game_id');
     }
 
     public function player() : BelongsTo

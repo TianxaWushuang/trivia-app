@@ -33,11 +33,22 @@ class Player extends Model
 
     private function calculateStreaks(): array
     {
-        $history = $this->matchRecords()
-            ->join('game_histories', 'player_histories.match_id', '=', 'game_histories.id')
-            ->orderBy('game_histories.ended_at', 'asc')
-            ->pluck('is_winner')
-            ->toArray();
+        if ($this->relationLoaded('matchRecords')) {
+            $history = $this->matchRecords
+                ->sortBy(fn (PlayerHistory $record): array => [
+                    $record->match?->ended_at?->timestamp ?? 0,
+                    $record->id,
+                ])
+                ->pluck('is_winner')
+                ->all();
+        } else {
+            $history = $this->matchRecords()
+                ->join('game_histories', 'player_histories.match_id', '=', 'game_histories.id')
+                ->orderBy('game_histories.ended_at')
+                ->orderBy('player_histories.id')
+                ->pluck('is_winner')
+                ->all();
+        }
 
         $longestWin = 0;
         $longestLoss = 0;
@@ -72,21 +83,27 @@ class Player extends Model
     protected function averageScore(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->matchRecords()->avg('final_score') ?? 0,
+            get: fn () => $this->relationLoaded('matchRecords')
+                ? ($this->matchRecords->avg('final_score') ?? 0)
+                : ($this->matchRecords()->avg('final_score') ?? 0),
         );
     }
 
     protected function totalGames(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->matchRecords()->count(),
+            get: fn () => $this->relationLoaded('matchRecords')
+                ? $this->matchRecords->count()
+                : $this->matchRecords()->count(),
         );
     }
 
     protected function totalWins(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->matchRecords()->where('is_winner', true)->count(),
+            get: fn () => $this->relationLoaded('matchRecords')
+                ? $this->matchRecords->where('is_winner', true)->count()
+                : $this->matchRecords()->where('is_winner', true)->count(),
         );
     }
 

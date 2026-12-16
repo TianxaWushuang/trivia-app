@@ -23,9 +23,9 @@ class StoreRoundRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'quizz_id' => 'required|exists:quizzes,id',
+            'quizz_id' => 'required|exists:quizzs,id,status,1',
             'title' => 'required|string|max:255',
-            'order' => 'required|integer|min:1',
+            'order' => 'required|integer|min:1|max:127',
         ];
     }
 

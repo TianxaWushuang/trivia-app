@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreRoundRequest;
+use App\Http\Requests\UpdateRoundRequest;
 use App\Http\Resources\RoundResource;
 use App\Models\Round;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class RoundController extends Controller
@@ -13,18 +15,22 @@ class RoundController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request): JsonResponse
     {
-        $rounds = RoundResource::collection(Round::with('quizz')->where('status', 1)->paginate(10));
+        $filters = $request->validate(['status' => 'sometimes|integer|in:0,1']);
+        $rounds = RoundResource::collection(
+            Round::with('quizz')->where('status', $filters['status'] ?? 1)->paginate(10)
+        );
         return response()->json($rounds);
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreRoundRequest $request)
+    public function store(StoreRoundRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $data['status'] = 1;
         $round = Round::create($data);
         return response()->json([
             'message' => 'Le round a été créé.',
@@ -35,7 +41,7 @@ class RoundController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(string $id): JsonResponse
     {
         $round = Round::findOrFail($id);
         return response()->json(new RoundResource($round));
@@ -44,13 +50,10 @@ class RoundController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(UpdateRoundRequest $request, string $id): JsonResponse
     {
         $round = Round::findOrFail($id);
-        $data = $request->validate([
-            'title' => 'required|string|alpha_num|max:255',
-            'order' => 'required|integer|min:1',
-        ]);
+        $data = $request->validated();
         $round->update($data);
         return response()->json([
             'message' => 'Le round a été mis à jour.',
@@ -61,7 +64,7 @@ class RoundController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(string $id): JsonResponse
     {
         $round = Round::findOrFail($id);
         $round->update(['status' => 0]);
@@ -72,9 +75,9 @@ class RoundController extends Controller
     }
 
     // Custom method to restore a round
-    public function restore(string $id)
+    public function restore(string $id): JsonResponse
     {
-        $round = Round::findOrFail($id);
+        $round = Round::where('status', 0)->findOrFail($id);
         $round->update(['status' => 1]);
 
         return response()->json([

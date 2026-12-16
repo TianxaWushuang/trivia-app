@@ -24,8 +24,7 @@ class StorePlayerRequest extends FormRequest
     {
         return [
             'name' => 'required|string|min:3|max:255|unique:players,name',
-            'avatar_path' => 'nullable|string',
-            'points' => 'nullable|integer|min:0',
+            'avatar_path' => 'nullable|string|max:255',
         ];
     }
 

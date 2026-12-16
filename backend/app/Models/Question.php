@@ -6,14 +6,15 @@ use App\Enums\QuestionType;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
 class Question extends Model
 {
     protected $fillable = [
+        'theme_id',
         'content',
         'type',
-        'answer',
         'points',
         'media_path',
         'original_name',
@@ -40,5 +41,10 @@ class Question extends Model
     public function theme() : BelongsTo
     {
         return $this->belongsTo(Theme::class, 'theme_id');
+    }
+
+    public function answers(): HasMany
+    {
+        return $this->hasMany(Answer::class);
     }
 }

@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreQuizzRequest;
+use App\Http\Requests\UpdateQuizzRequest;
 use App\Http\Resources\QuizzResource;
 use App\Models\Quizz;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class QuizzController extends Controller
@@ -13,18 +15,20 @@ class QuizzController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request): JsonResponse
     {
-        $quizzs = QuizzResource::collection(Quizz::query()->where('status', '=', 1)->paginate(10));
+        $filters = $request->validate(['status' => 'sometimes|integer|in:0,1']);
+        $quizzs = QuizzResource::collection(Quizz::query()->where('status', $filters['status'] ?? 1)->paginate(10));
         return response()->json($quizzs);
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreQuizzRequest $request)
+    public function store(StoreQuizzRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $data['status'] = 1;
         $quizz = Quizz::create($data);
         return response()->json([
             'message' => 'Le quizz a été créé.',
@@ -41,7 +45,7 @@ class QuizzController extends Controller
     //     return response()->json($quizz);
     // }
 
-    public function show(string $id)
+    public function show(string $id): JsonResponse
     {
         $quizz = Quizz::findOrFail($id);
         return response()->json(new QuizzResource($quizz));
@@ -50,12 +54,10 @@ class QuizzController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(UpdateQuizzRequest $request, string $id): JsonResponse
     {
         $quizz = Quizz::findOrFail($id);
-        $data = $request->validate([
-            'title' => 'required|string|min:3|max:255',
-        ]);
+        $data = $request->validated();
         $quizz->update($data);
         return response()->json([
             'message' => 'Le quizz a été mis à jour.',
@@ -66,7 +68,7 @@ class QuizzController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(string $id): JsonResponse
     {
         $quizz = Quizz::findOrFail($id);
         $quizz->update(['status' => 0]);
@@ -77,9 +79,9 @@ class QuizzController extends Controller
     }
 
     // Custom method to restore a quizz
-    public function restore(string $id)
+    public function restore(string $id): JsonResponse
     {
-        $quizz = Quizz::findOrFail($id);
+        $quizz = Quizz::where('status', 0)->findOrFail($id);
         $quizz->update(['status' => 1]);
 
         return response()->json([

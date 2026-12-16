@@ -8,15 +8,22 @@ use App\Http\Requests\StorePlayerRequest;
 use App\Http\Requests\UpdatePlayerRequest;
 use App\Http\Resources\PlayerResource;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class PlayerController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $players = PlayerResource::collection(Player::where('status', 1)->paginate(10));
+        $filters = $request->validate(['status' => 'sometimes|integer|in:0,1']);
+        $players = PlayerResource::collection(
+            Player::with(['matchRecords.match:id,ended_at'])
+                ->where('status', $filters['status'] ?? 1)
+                ->paginate(10)
+        );
         return response()->json($players);
     }
 
@@ -26,6 +33,7 @@ class PlayerController extends Controller
     public function store(StorePlayerRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $data['code'] = $this->generateUniquePlayerCode();
         $data['status'] = 1;
         $player = Player::create($data);
         return response()->json([
@@ -72,7 +80,7 @@ class PlayerController extends Controller
 
     public function restore(string $id): JsonResponse
     {
-        $player = Player::findOrFail($id);
+        $player = Player::where('status', 0)->findOrFail($id);
         $player->update(['status' => 1]);
 
         return response()->json([
@@ -84,11 +92,11 @@ class PlayerController extends Controller
     /**
      * Update only the points of a player.
      */
-    public function updatePoints(string $id): JsonResponse
+    public function updatePoints(Request $request, string $player): JsonResponse
     {
-        $player = Player::findOrFail($id);
-        $validated = request()->validate([
-            'points' => 'required|integer|min:0',
+        $player = Player::findOrFail($player);
+        $validated = $request->validate([
+            'points' => 'required|integer|min:0|max:2147483647',
         ]);
 
         $player->update(['points' => $validated['points']]);
@@ -97,5 +105,14 @@ class PlayerController extends Controller
             'message' => 'Les points du joueur ont été mis à jour avec succès.',
             'player' => new PlayerResource($player)
         ]);
+    }
+
+    private function generateUniquePlayerCode(): string
+    {
+        do {
+            $code = Str::upper(Str::random(6));
+        } while (Player::where('code', $code)->exists());
+
+        return $code;
     }
 }
