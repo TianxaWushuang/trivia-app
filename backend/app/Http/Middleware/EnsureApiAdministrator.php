@@ -17,12 +17,15 @@ class EnsureApiAdministrator
     {
         $user = $request->user();
         $adminEmails = config('app.api_admin_emails', []);
+        $adminUsernames = config('app.api_admin_usernames', []);
 
-        if (
-            $user === null
-            || (config('app.env') !== 'local' && ! in_array(strtolower($user->email), $adminEmails, true))
-        ) {
-            abort(403, 'Administrator access is required.');
+        $isAdministrator = $user !== null && (
+            ($user->email !== null && in_array(strtolower($user->email), $adminEmails, true))
+            || ($user->username !== null && in_array(strtolower($user->username), $adminUsernames, true))
+        );
+
+        if (! $isAdministrator) {
+            abort(403, __('messages.administrator_required'));
         }
 
         return $next($request);

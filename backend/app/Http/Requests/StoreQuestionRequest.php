@@ -28,13 +28,19 @@ class StoreQuestionRequest extends FormRequest
         return [
             'theme_id' => ['required', Rule::exists('themes', 'id')->where('status', 1)],
             'content' => ['required', 'string', 'max:255'],
-            'points'  => ['required', 'integer', 'min:100', 'max:2147483647'],
-            'type'    => ['required', new Enum(QuestionType::class)],
-            'media'   => [
+            'points' => [
+                'required',
+                'integer',
+                'min:100',
+                'max:2147483647',
+                Rule::unique('questions', 'points')->where('theme_id', $this->input('theme_id')),
+            ],
+            'type' => ['required', new Enum(QuestionType::class)],
+            'media' => [
                 Rule::excludeIf($this->input('type') === QuestionType::TEXT->value),
                 Rule::requiredIf($this->input('type') !== QuestionType::TEXT->value),
                 'file',
-                ...$this->getMediaRules()
+                ...$this->getMediaRules(),
             ],
         ];
     }

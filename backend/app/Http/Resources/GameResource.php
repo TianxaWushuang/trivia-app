@@ -16,6 +16,7 @@ class GameResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'state_version' => (int) $this->state_version,
             'room_code' => $this->room_code,
             'quizz_id' => $this->quizz_id,
             'host_id' => $this->host_id,
@@ -29,6 +30,7 @@ class GameResource extends JsonResource
             'current_round' => new RoundResource($this->whenLoaded('currentRound')),
             'current_question' => new QuestionResource($this->whenLoaded('currentQuestion')),
             'question_states' => GameQuestionStateResource::collection($this->whenLoaded('questionStates')),
+            'question_attempts' => GameQuestionAttemptResource::collection($this->whenLoaded('questionAttempts')),
             'players' => GamePlayerResource::collection($this->whenLoaded('players')),
             'status' => $this->status,
             'created_at' => $this->created_at?->toIso8601String(),

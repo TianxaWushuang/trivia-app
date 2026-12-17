@@ -16,10 +16,14 @@ class EnsureEmailIsVerified
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user() ||
-            ($request->user() instanceof MustVerifyEmail &&
-            ! $request->user()->hasVerifiedEmail())) {
-            return response()->json(['message' => 'Your email address is not verified.'], 409);
+        $user = $request->user();
+
+        if ($user === null || (
+            $user instanceof MustVerifyEmail
+            && $user->getAttribute('email') !== null
+            && ! $user->hasVerifiedEmail()
+        )) {
+            return response()->json(['message' => __('messages.email_not_verified')], 409);
         }
 
         return $next($request);

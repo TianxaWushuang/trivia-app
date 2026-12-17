@@ -18,9 +18,14 @@ class RoundController extends Controller
     public function index(Request $request): JsonResponse
     {
         $filters = $request->validate(['status' => 'sometimes|integer|in:0,1']);
-        $rounds = RoundResource::collection(
-            Round::with('quizz')->where('status', $filters['status'] ?? 1)->paginate(10)
-        );
+        $query = Round::withCount('themes');
+
+        if (array_key_exists('status', $filters)) {
+            $query->where('status', $filters['status']);
+        }
+
+        $rounds = RoundResource::collection($query->paginate(10));
+
         return response()->json($rounds);
     }
 
@@ -32,9 +37,10 @@ class RoundController extends Controller
         $data = $request->validated();
         $data['status'] = 1;
         $round = Round::create($data);
+
         return response()->json([
-            'message' => 'Le round a été créé.',
-            'round' => new RoundResource($round)
+            'message' => 'La manche a été créée.',
+            'round' => new RoundResource($round),
         ], 201);
     }
 
@@ -44,6 +50,7 @@ class RoundController extends Controller
     public function show(string $id): JsonResponse
     {
         $round = Round::findOrFail($id);
+
         return response()->json(new RoundResource($round));
     }
 
@@ -55,9 +62,10 @@ class RoundController extends Controller
         $round = Round::findOrFail($id);
         $data = $request->validated();
         $round->update($data);
+
         return response()->json([
-            'message' => 'Le round a été mis à jour.',
-            'round' => new RoundResource($round)
+            'message' => 'La manche a été mise à jour.',
+            'round' => new RoundResource($round),
         ]);
     }
 
@@ -70,7 +78,7 @@ class RoundController extends Controller
         $round->update(['status' => 0]);
 
         return response()->json([
-            'message' => 'Le round a été supprimé.'
+            'message' => 'La manche a été supprimée.',
         ], 200);
     }
 
@@ -81,8 +89,8 @@ class RoundController extends Controller
         $round->update(['status' => 1]);
 
         return response()->json([
-            'message' => 'Le round a été restauré.',
-            'round' => new RoundResource($round)
+            'message' => 'La manche a été restaurée.',
+            'round' => new RoundResource($round),
         ], 200);
     }
 }

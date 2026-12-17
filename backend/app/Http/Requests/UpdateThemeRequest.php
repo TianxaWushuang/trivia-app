@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Theme;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateThemeRequest extends FormRequest
 {
@@ -22,8 +24,17 @@ class UpdateThemeRequest extends FormRequest
      */
     public function rules(): array
     {
+        $theme = Theme::findOrFail($this->route('theme'));
+
         return [
-            'title' => 'sometimes|string|max:255',
+            'title' => [
+                'sometimes',
+                'string',
+                'max:255',
+                Rule::unique('themes', 'title')
+                    ->where('round_id', $theme->round_id)
+                    ->ignore($theme->id),
+            ],
             'status' => 'sometimes|integer|in:0,1',
         ];
     }

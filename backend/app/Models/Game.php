@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Game extends Model
 {
@@ -16,11 +17,13 @@ class Game extends Model
         'current_question_id',
         'buzzer_open',
         'buzzed_player_id',
+        'state_version',
         'status',
     ];
 
     protected $casts = [
         'buzzer_open' => 'boolean',
+        'state_version' => 'integer',
     ];
 
     public function quizz(): BelongsTo
@@ -51,6 +54,16 @@ class Game extends Model
     public function questionStates(): HasMany
     {
         return $this->hasMany(GameQuestionState::class);
+    }
+
+    public function questionAttempts(): HasMany
+    {
+        return $this->hasMany(GameQuestionAttempt::class);
+    }
+
+    public function history(): HasOne
+    {
+        return $this->hasOne(GameHistory::class, 'game_id');
     }
 
     public function buzzedPlayer(): BelongsTo

@@ -10,6 +10,7 @@ use App\Models\Answer;
 use App\Models\Question;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AnswerController extends Controller
 {
@@ -17,7 +18,8 @@ class AnswerController extends Controller
     {
         $question = Question::findOrFail($question);
 
-        return response()->json(AnswerResource::collection($question->answers()->latest('id')->get()));
+        return response()->json(AnswerResource::collection($question->answers()->latest('id')->get()))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function store(StoreAnswerRequest $request, string $question): JsonResponse
@@ -33,7 +35,7 @@ class AnswerController extends Controller
             ]);
         } catch (\Throwable $exception) {
             if ($mediaData['media_path'] !== null) {
-                Storage::disk('public')->delete($mediaData['media_path']);
+                Storage::disk('local')->delete($mediaData['media_path']);
             }
 
             throw $exception;
@@ -46,7 +48,28 @@ class AnswerController extends Controller
     {
         $answer = $this->findAnswer($question, $answer);
 
-        return response()->json(['answer' => new AnswerResource($answer)]);
+        return response()->json(['answer' => new AnswerResource($answer)])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function media(string $question, string $answer): BinaryFileResponse
+    {
+        $answer = $this->findAnswer($question, $answer);
+        $disk = Storage::disk('local');
+
+        abort_unless(
+            $answer->media_path !== null && $disk->exists($answer->media_path),
+            404,
+            __('messages.answer_media_not_found'),
+        );
+
+        $response = response()->file($disk->path($answer->media_path), [
+            'Content-Type' => $answer->mime_type ?? 'application/octet-stream',
+            'Cache-Control' => 'no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+
+        return $response->setPrivate();
     }
 
     public function update(UpdateAnswerRequest $request, string $question, string $answer): JsonResponse
@@ -74,7 +97,7 @@ class AnswerController extends Controller
                 $answer->update($updateData);
             } catch (\Throwable $exception) {
                 if ($newMediaPath !== null) {
-                    Storage::disk('public')->delete($newMediaPath);
+                    Storage::disk('local')->delete($newMediaPath);
                 }
 
                 throw $exception;
@@ -82,7 +105,7 @@ class AnswerController extends Controller
         }
 
         if ($oldMediaPath !== null && $oldMediaPath !== $answer->media_path) {
-            Storage::disk('public')->delete($oldMediaPath);
+            Storage::disk('local')->delete($oldMediaPath);
         }
 
         return response()->json(['answer' => new AnswerResource($answer)]);
@@ -96,7 +119,7 @@ class AnswerController extends Controller
         $answer->delete();
 
         if ($mediaPath !== null) {
-            Storage::disk('public')->delete($mediaPath);
+            Storage::disk('local')->delete($mediaPath);
         }
 
         return response()->noContent();
@@ -112,10 +135,10 @@ class AnswerController extends Controller
         }
 
         $file = $request->file('media');
-        $path = $file->store('answers', 'public');
+        $path = $file->store('answers', 'local');
 
         if ($path === false) {
-            abort(500, 'Answer media could not be stored.');
+            abort(500, __('messages.answer_media_store_failed'));
         }
 
         return [

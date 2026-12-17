@@ -25,15 +25,23 @@ class UpdateAnswerRequest extends FormRequest
             'media' => [
                 'sometimes',
                 'nullable',
-                'prohibited_if:remove_media,true',
                 ...AnswerMediaRules::rules(),
             ],
+            'remove_media' => ['sometimes', 'boolean'],
+            'type' => ['prohibited'],
+            'is_correct' => ['prohibited'],
         ];
     }
 
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
+            if ($this->boolean('remove_media') && $this->hasFile('media')) {
+                $validator->errors()->add('media', __('messages.answer_media_conflict'));
+
+                return;
+            }
+
             if ($validator->errors()->isNotEmpty()) {
                 return;
             }
@@ -46,7 +54,7 @@ class UpdateAnswerRequest extends FormRequest
                 || (! $this->boolean('remove_media') && $answer->media_path !== null);
 
             if (blank($content) && ! $willHaveMedia) {
-                $validator->errors()->add('content', 'An answer must contain text, media, or both.');
+                $validator->errors()->add('content', __('messages.answer_content_or_media_required'));
             }
         });
     }

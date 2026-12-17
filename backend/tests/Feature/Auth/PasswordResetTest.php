@@ -9,7 +9,9 @@ test('reset password link can be requested', function () {
 
     $user = User::factory()->create();
 
-    $this->post('/forgot-password', ['email' => $user->email]);
+    $this->postJson('/api/forgot-password', ['email' => $user->email])
+        ->assertOk()
+        ->assertJsonPath('status', 'password_reset_link_requested');
 
     Notification::assertSentTo($user, ResetPassword::class);
 });
@@ -18,20 +20,20 @@ test('password can be reset with valid token', function () {
     Notification::fake();
 
     $user = User::factory()->create();
+    $user->createToken('before-password-reset');
 
-    $this->post('/forgot-password', ['email' => $user->email]);
+    $this->postJson('/api/forgot-password', ['email' => $user->email])->assertOk();
 
     Notification::assertSentTo($user, ResetPassword::class, function (object $notification) use ($user) {
-        $response = $this->post('/reset-password', [
+        $response = $this->postJson('/api/reset-password', [
             'token' => $notification->token,
             'email' => $user->email,
             'password' => 'password',
             'password_confirmation' => 'password',
         ]);
 
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertStatus(200);
+        $response->assertOk()->assertJsonPath('status', __('passwords.reset'));
+        expect($user->tokens()->count())->toBe(0);
 
         return true;
     });

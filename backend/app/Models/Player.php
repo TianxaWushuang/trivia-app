@@ -3,8 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Casts\Attribute;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Player extends Model
 {
@@ -25,6 +26,24 @@ class Player extends Model
         'longest_loss_streak',
         'win_rate',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Player $player): void {
+            if (blank($player->code)) {
+                $player->code = self::generateUniqueCode();
+            }
+        });
+    }
+
+    public static function generateUniqueCode(): string
+    {
+        do {
+            $code = Str::upper(Str::random(6));
+        } while (self::query()->where('code', $code)->exists());
+
+        return $code;
+    }
 
     public function matchRecords(): HasMany
     {
@@ -139,6 +158,7 @@ class Player extends Model
     {
         return $this->hasMany(GamePlayer::class);
     }
+
     public function playerHistories(): HasMany
     {
         return $this->hasMany(PlayerHistory::class);

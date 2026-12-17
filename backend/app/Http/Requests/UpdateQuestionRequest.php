@@ -8,6 +8,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
+use Illuminate\Validation\Validator;
 
 class UpdateQuestionRequest extends FormRequest
 {
@@ -35,18 +36,17 @@ class UpdateQuestionRequest extends FormRequest
             'type' => ['sometimes', new Enum(QuestionType::class)],
             'status' => ['sometimes', 'integer', 'in:0,1'],
             'media' => [
-                'sometimes',
                 Rule::excludeIf(
                     ($this->input('type') ?? $this->existingQuestionType()) === QuestionType::TEXT->value
                 ),
+                ...($this->mediaRequiredForTypeChange() ? ['required'] : ['sometimes']),
                 'file',
-                ...$this->mediaRequiredForTypeChange(),
-                ...$this->getMediaRules()
+                ...$this->getMediaRules(),
             ],
         ];
     }
 
-    private function mediaRequiredForTypeChange(): array
+    private function mediaRequiredForTypeChange(): bool
     {
         $question = $this->question();
         $requestedType = $this->input('type');
@@ -56,10 +56,10 @@ class UpdateQuestionRequest extends FormRequest
             && $requestedType !== QuestionType::TEXT->value
             && $question->type->value !== $requestedType
         ) {
-            return ['required'];
+            return true;
         }
 
-        return [];
+        return false;
     }
 
     private function getMediaRules(): array
@@ -82,6 +82,34 @@ class UpdateQuestionRequest extends FormRequest
     private function question(): Question
     {
         return $this->question ??= Question::findOrFail($this->route('question'));
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $input = $this->all();
+
+            if (
+                $validator->errors()->isNotEmpty()
+                || (! array_key_exists('theme_id', $input) && ! array_key_exists('points', $input))
+            ) {
+                return;
+            }
+
+            $question = $this->question();
+            $themeId = $input['theme_id'] ?? $question->theme_id;
+            $points = $input['points'] ?? $question->points;
+            $duplicateExists = Question::query()
+                ->where('theme_id', $themeId)
+                ->where('points', $points)
+                ->where('id', '!=', $question->id)
+                ->exists();
+
+            if ($duplicateExists) {
+                $field = array_key_exists('points', $input) ? 'points' : 'theme_id';
+                $validator->errors()->add($field, __('messages.duplicate_clue_value'));
+            }
+        });
     }
 
     public function messages(): array

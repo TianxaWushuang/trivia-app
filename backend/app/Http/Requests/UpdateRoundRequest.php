@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Round;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateRoundRequest extends FormRequest
 {
@@ -22,9 +24,19 @@ class UpdateRoundRequest extends FormRequest
      */
     public function rules(): array
     {
+        $round = Round::findOrFail($this->route('round'));
+
         return [
             'title' => 'sometimes|string|max:255',
-            'order' => 'sometimes|integer|min:1|max:127',
+            'order' => [
+                'sometimes',
+                'integer',
+                'min:1',
+                'max:127',
+                Rule::unique('rounds', 'order')
+                    ->where('quizz_id', $round->quizz_id)
+                    ->ignore($round->id),
+            ],
             'status' => 'sometimes|integer|in:0,1',
         ];
     }

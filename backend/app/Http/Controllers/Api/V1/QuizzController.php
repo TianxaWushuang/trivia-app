@@ -18,7 +18,14 @@ class QuizzController extends Controller
     public function index(Request $request): JsonResponse
     {
         $filters = $request->validate(['status' => 'sometimes|integer|in:0,1']);
-        $quizzs = QuizzResource::collection(Quizz::query()->where('status', $filters['status'] ?? 1)->paginate(10));
+        $query = Quizz::withCount('rounds');
+
+        if (array_key_exists('status', $filters)) {
+            $query->where('status', $filters['status']);
+        }
+
+        $quizzs = QuizzResource::collection($query->paginate(10));
+
         return response()->json($quizzs);
     }
 
@@ -30,9 +37,10 @@ class QuizzController extends Controller
         $data = $request->validated();
         $data['status'] = 1;
         $quizz = Quizz::create($data);
+
         return response()->json([
-            'message' => 'Le quizz a été créé.',
-            'quizz' => new QuizzResource($quizz)
+            'message' => 'Le questionnaire a été créé.',
+            'quizz' => new QuizzResource($quizz),
         ], 201);
     }
 
@@ -48,6 +56,7 @@ class QuizzController extends Controller
     public function show(string $id): JsonResponse
     {
         $quizz = Quizz::findOrFail($id);
+
         return response()->json(new QuizzResource($quizz));
     }
 
@@ -59,9 +68,10 @@ class QuizzController extends Controller
         $quizz = Quizz::findOrFail($id);
         $data = $request->validated();
         $quizz->update($data);
+
         return response()->json([
-            'message' => 'Le quizz a été mis à jour.',
-            'quizz' => new QuizzResource($quizz)
+            'message' => 'Le questionnaire a été mis à jour.',
+            'quizz' => new QuizzResource($quizz),
         ], 200);
     }
 
@@ -74,7 +84,7 @@ class QuizzController extends Controller
         $quizz->update(['status' => 0]);
 
         return response()->json([
-            'message' => 'Le quizz a été supprimé.'
+            'message' => 'Le questionnaire a été supprimé.',
         ], 200);
     }
 
@@ -85,8 +95,8 @@ class QuizzController extends Controller
         $quizz->update(['status' => 1]);
 
         return response()->json([
-            'message' => 'Le quizz a été restauré.',
-            'quizz' => new QuizzResource($quizz)
+            'message' => 'Le questionnaire a été restauré.',
+            'quizz' => new QuizzResource($quizz),
         ], 200);
     }
 }

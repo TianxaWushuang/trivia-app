@@ -3,13 +3,14 @@
 namespace App\Events;
 
 use App\Models\Game;
-use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Broadcasting\PrivateChannel;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class GameStateUpdated implements ShouldBroadcast
+class GameStateUpdated implements ShouldBroadcastNow, ShouldDispatchAfterCommit
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
@@ -21,7 +22,7 @@ class GameStateUpdated implements ShouldBroadcast
     public function broadcastOn(): array
     {
         return [
-            new Channel('game.'.$this->game->room_code),
+            new PrivateChannel('game.'.$this->game->room_code),
         ];
     }
 
@@ -36,6 +37,7 @@ class GameStateUpdated implements ShouldBroadcast
             'type' => $this->type,
             'game' => [
                 'id' => $this->game->id,
+                'state_version' => (int) $this->game->state_version,
                 'room_code' => $this->game->room_code,
                 'status' => (int) $this->game->status,
                 'current_round_id' => $this->game->current_round_id,

@@ -16,6 +16,7 @@ class GameHistoryResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'game_id' => $this->game_id,
             'quizz_id' => $this->quizz_id,
             'host_id' => $this->host_id,
             'winner_id' => $this->winner_id,

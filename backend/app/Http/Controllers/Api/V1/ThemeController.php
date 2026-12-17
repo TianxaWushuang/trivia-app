@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\Theme;
 use App\Http\Requests\StoreThemeRequest;
 use App\Http\Requests\UpdateThemeRequest;
 use App\Http\Resources\ThemeResource;
+use App\Models\Theme;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -18,9 +18,14 @@ class ThemeController extends Controller
     public function index(Request $request): JsonResponse
     {
         $filters = $request->validate(['status' => 'sometimes|integer|in:0,1']);
-        $themes = ThemeResource::collection(
-            Theme::with('round')->where('status', $filters['status'] ?? 1)->paginate(10)
-        );
+        $query = Theme::withCount('questions');
+
+        if (array_key_exists('status', $filters)) {
+            $query->where('status', $filters['status']);
+        }
+
+        $themes = ThemeResource::collection($query->paginate(10));
+
         return response()->json($themes);
     }
 
@@ -30,10 +35,12 @@ class ThemeController extends Controller
     public function store(StoreThemeRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $data['status'] = 1;
         $theme = Theme::create($data);
+
         return response()->json([
             'message' => 'Le thème a été créé.',
-            'theme' => new ThemeResource($theme)
+            'theme' => new ThemeResource($theme),
         ], 201);
     }
 
@@ -43,6 +50,7 @@ class ThemeController extends Controller
     public function show(string $id): JsonResponse
     {
         $theme = Theme::with('round')->findOrFail($id);
+
         return response()->json(new ThemeResource($theme));
     }
 
@@ -54,9 +62,10 @@ class ThemeController extends Controller
         $theme = Theme::findOrFail($id);
         $data = $request->validated();
         $theme->update($data);
+
         return response()->json([
             'message' => 'Le thème a été mis à jour.',
-            'theme' => new ThemeResource($theme)
+            'theme' => new ThemeResource($theme),
         ]);
     }
 
@@ -69,7 +78,7 @@ class ThemeController extends Controller
         $theme->update(['status' => 0]);
 
         return response()->json([
-            'message' => 'Le thème a été supprimé.'
+            'message' => 'Le thème a été supprimé.',
         ], 200);
     }
 
@@ -81,7 +90,7 @@ class ThemeController extends Controller
 
         return response()->json([
             'message' => 'Le thème a été restauré.',
-            'theme' => new ThemeResource($theme)
+            'theme' => new ThemeResource($theme),
         ]);
     }
 }

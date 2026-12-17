@@ -13,14 +13,19 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => env('APP_NAME', 'Quiz entre amis'),
 
     'api_admin_emails' => array_values(array_filter(array_map(
         'strtolower',
         array_map('trim', explode(',', (string) env('API_ADMIN_EMAILS', '')))
     ))),
 
-    'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
+    'api_admin_usernames' => array_values(array_filter(array_map(
+        'strtolower',
+        array_map('trim', explode(',', (string) env('API_ADMIN_USERNAMES', '')))
+    ))),
+
+    'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
 
     /*
     |--------------------------------------------------------------------------
@@ -85,11 +90,11 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    'locale' => env('APP_LOCALE', 'fr'),
 
-    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
+    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'fr'),
 
-    'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
+    'faker_locale' => env('APP_FAKER_LOCALE', 'fr_FR'),
 
     /*
     |--------------------------------------------------------------------------

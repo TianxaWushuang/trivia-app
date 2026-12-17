@@ -16,8 +16,8 @@ class VerifyEmailController extends Controller
     {
         $user = User::findOrFail($id);
 
-        if (! hash_equals(sha1($user->getEmailForVerification()), $hash)) {
-            abort(403);
+        if ($user->email === null || ! hash_equals(sha1($user->email), $hash)) {
+            abort(403, __('messages.email_verification_invalid'));
         }
 
         if (! $user->hasVerifiedEmail() && $user->markEmailAsVerified()) {

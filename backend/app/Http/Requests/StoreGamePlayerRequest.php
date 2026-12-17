@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreGamePlayerRequest extends FormRequest
 {
@@ -12,7 +13,7 @@ class StoreGamePlayerRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -23,7 +24,11 @@ class StoreGamePlayerRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'player_id' => [
+                'required',
+                'integer',
+                Rule::exists('players', 'id')->where('status', 1),
+            ],
         ];
     }
 }

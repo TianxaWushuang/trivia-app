@@ -8,6 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
@@ -20,6 +21,15 @@ class LoginRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        foreach (['email', 'username'] as $field) {
+            if (is_string($this->input($field))) {
+                $this->merge([$field => Str::lower($this->input($field))]);
+            }
+        }
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -28,8 +38,25 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            'email' => [
+                'required_without:username',
+                Rule::prohibitedIf($this->filled('username')),
+                'nullable',
+                'string',
+                'email',
+                'max:255',
+            ],
+            'username' => [
+                'required_without:email',
+                Rule::prohibitedIf($this->filled('email')),
+                'nullable',
+                'string',
+                'min:3',
+                'max:32',
+                'alpha_dash:ascii',
+            ],
             'password' => ['required', 'string'],
+            'remember' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -42,11 +69,18 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $identifierField = $this->identifierField();
+        $identifier = Str::lower($this->string($identifierField)->toString());
+
+        if (! Auth::attempt([
+            $identifierField => $identifier,
+            'password' => $this->string('password')->toString(),
+            'status' => 1,
+        ], $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => __('auth.failed'),
+                $identifierField => __('auth.failed'),
             ]);
         }
 
@@ -69,7 +103,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
+            $this->identifierField() => trans('auth.throttle', [
                 'seconds' => $seconds,
                 'minutes' => ceil($seconds / 60),
             ]),
@@ -81,6 +115,11 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->input('email')).'|'.$this->ip());
+        return Str::transliterate(Str::lower($this->string($this->identifierField())->toString()).'|'.$this->ip());
+    }
+
+    private function identifierField(): string
+    {
+        return $this->filled('username') ? 'username' : 'email';
     }
 }

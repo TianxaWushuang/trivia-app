@@ -19,6 +19,8 @@ class StoreAnswerRequest extends FormRequest
         return [
             'content' => ['nullable', 'required_without:media', 'string', 'max:5000'],
             'media' => ['nullable', 'required_without:content', ...AnswerMediaRules::rules()],
+            'type' => ['prohibited'],
+            'is_correct' => ['prohibited'],
         ];
     }
 }
