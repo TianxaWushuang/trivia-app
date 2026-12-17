@@ -18,7 +18,7 @@ class GamePlayerResource extends JsonResource
             'id' => $this->id,
             'game_id' => $this->game_id,
             'player_id' => $this->player_id,
-            'current_score' => (int) $this->current_score,
+            'score' => (int) $this->score,
             'status' => $this->status,
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),

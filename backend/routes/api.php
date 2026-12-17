@@ -1,6 +1,5 @@
 <?php
 
-
 use App\Http\Controllers\Api\V1\AnswerController;
 use App\Http\Controllers\Api\V1\GameController;
 use App\Http\Controllers\Api\V1\PlayerController;
@@ -20,6 +19,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/games', [GameController::class, 'store']);
         Route::get('/games/{roomCode}/state', [GameController::class, 'state']);
         Route::patch('/games/{roomCode}/state', [GameController::class, 'updateState']);
+        Route::post('/games/{roomCode}/players', [GameController::class, 'addPlayer']);
+        Route::post('/games/{roomCode}/buzz', [GameController::class, 'buzz']);
+        Route::post('/games/{roomCode}/buzz/reset', [GameController::class, 'resetBuzzer']);
         Route::delete('/games/{roomCode}', [GameController::class, 'destroy']);
 
         Route::apiResource('players', PlayerController::class)->only(['index', 'show']);
@@ -51,4 +53,4 @@ Route::get('/test', function () {
     return response()->json(['message' => 'Subete o hakai suru !']);
 });
 
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';

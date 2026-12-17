@@ -2,11 +2,9 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\QuestionType;
 use App\Models\Answer;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Enum;
+use Illuminate\Validation\Validator;
 
 class UpdateAnswerRequest extends FormRequest
 {
@@ -22,41 +20,35 @@ class UpdateAnswerRequest extends FormRequest
      */
     public function rules(): array
     {
-        $type = $this->input('type', $this->answer()->type->value);
-
         return [
-            'type' => ['sometimes', new Enum(QuestionType::class)],
-            'content' => [
-                Rule::excludeIf($type !== QuestionType::TEXT->value),
-                Rule::requiredIf($this->input('type') === QuestionType::TEXT->value),
-                'string',
-                'max:5000',
-            ],
+            'content' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'media' => [
-                Rule::excludeIf($type === QuestionType::TEXT->value),
-                Rule::requiredIf(
-                    $this->input('type') !== null
-                    && $type !== QuestionType::TEXT->value
-                    && $type !== $this->answer()->type->value
-                ),
-                'file',
-                ...$this->mediaRules($type),
+                'sometimes',
+                'nullable',
+                'prohibited_if:remove_media,true',
+                ...AnswerMediaRules::rules(),
             ],
-            'is_correct' => ['sometimes', 'boolean'],
         ];
     }
 
-    /**
-     * @return array<int, string>
-     */
-    private function mediaRules(mixed $type): array
+    public function withValidator(Validator $validator): void
     {
-        return match ($type) {
-            QuestionType::IMAGE->value => ['mimes:jpeg,png,webp', 'max:5120'],
-            QuestionType::AUDIO->value => ['mimetypes:audio/mpeg,audio/wav', 'max:10240'],
-            QuestionType::VIDEO->value => ['mimetypes:video/mp4', 'max:102400'],
-            default => [],
-        };
+        $validator->after(function (Validator $validator): void {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            $answer = $this->answer();
+            $content = array_key_exists('content', $this->all())
+                ? $this->input('content')
+                : $answer->content;
+            $willHaveMedia = $this->hasFile('media')
+                || (! $this->boolean('remove_media') && $answer->media_path !== null);
+
+            if (blank($content) && ! $willHaveMedia) {
+                $validator->errors()->add('content', 'An answer must contain text, media, or both.');
+            }
+        });
     }
 
     private function answer(): Answer

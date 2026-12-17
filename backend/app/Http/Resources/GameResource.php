@@ -21,9 +21,15 @@ class GameResource extends JsonResource
             'host_id' => $this->host_id,
             'current_round_id' => $this->current_round_id,
             'current_question_id' => $this->current_question_id,
+            'buzzer_open' => (bool) $this->buzzer_open,
+            'buzzed_player_id' => $this->buzzed_player_id,
+            'buzzed_player' => $this->buzzed_player_id === null
+                ? null
+                : new PlayerResource($this->whenLoaded('buzzedPlayer')),
             'current_round' => new RoundResource($this->whenLoaded('currentRound')),
             'current_question' => new QuestionResource($this->whenLoaded('currentQuestion')),
             'question_states' => GameQuestionStateResource::collection($this->whenLoaded('questionStates')),
+            'players' => GamePlayerResource::collection($this->whenLoaded('players')),
             'status' => $this->status,
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),

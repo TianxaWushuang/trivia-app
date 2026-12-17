@@ -2,13 +2,15 @@
     "agents": [
         "copilot"
     ],
+    "cloud": true,
     "guidelines": true,
     "mcp": true,
     "nightwatch_mcp": false,
     "sail": false,
     "skills": [
+        "infer-conventions",
+        "deploying-to-cloud",
         "laravel-best-practices",
-        "pest-testing",
-        "echo-development"
+        "testing-best-practices"
     ]
 }

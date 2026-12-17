@@ -14,15 +14,21 @@ class Game extends Model
         'room_code',
         'current_round_id',
         'current_question_id',
+        'buzzer_open',
+        'buzzed_player_id',
         'status',
     ];
 
-    public function quizz() : BelongsTo
+    protected $casts = [
+        'buzzer_open' => 'boolean',
+    ];
+
+    public function quizz(): BelongsTo
     {
         return $this->belongsTo(Quizz::class, 'quizz_id');
     }
 
-    public function user() : BelongsTo
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'host_id');
     }
@@ -45,5 +51,10 @@ class Game extends Model
     public function questionStates(): HasMany
     {
         return $this->hasMany(GameQuestionState::class);
+    }
+
+    public function buzzedPlayer(): BelongsTo
+    {
+        return $this->belongsTo(Player::class, 'buzzed_player_id');
     }
 }

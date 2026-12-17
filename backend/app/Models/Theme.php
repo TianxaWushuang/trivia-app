@@ -11,16 +11,15 @@ class Theme extends Model
     protected $fillable = [
         'round_id',
         'title',
-        'order',
         'status',
     ];
 
-    public function round() : BelongsTo
+    public function round(): BelongsTo
     {
         return $this->belongsTo(Round::class, 'round_id');
     }
 
-    public function questions() : HasMany
+    public function questions(): HasMany
     {
         return $this->hasMany(Question::class, 'theme_id');
     }

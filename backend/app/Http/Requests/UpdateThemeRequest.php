@@ -24,7 +24,6 @@ class UpdateThemeRequest extends FormRequest
     {
         return [
             'title' => 'sometimes|string|max:255',
-            'order' => 'sometimes|integer|min:1|max:127',
             'status' => 'sometimes|integer|in:0,1',
         ];
     }
@@ -34,8 +33,6 @@ class UpdateThemeRequest extends FormRequest
         return [
             'title.string' => 'Le titre doit être une chaîne de caractères.',
             'title.max' => 'Le titre ne peut pas dépasser :max caractères.',
-            'order.integer' => 'L\'ordre doit être un entier.',
-            'order.min' => 'L\'ordre doit être au minimum 1.',
         ];
     }
 }

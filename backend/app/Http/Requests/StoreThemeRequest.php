@@ -25,7 +25,6 @@ class StoreThemeRequest extends FormRequest
         return [
             'round_id' => 'required|exists:rounds,id,status,1',
             'title' => 'required|string|max:255',
-            'order' => 'required|integer|min:1|max:127',
         ];
     }
 
@@ -37,9 +36,6 @@ class StoreThemeRequest extends FormRequest
             'title.required' => 'Le titre est requis.',
             'title.string' => 'Le titre doit être une chaîne de caractères.',
             'title.max' => 'Le titre ne peut pas dépasser :max caractères.',
-            'order.required' => 'L\'ordre est requis.',
-            'order.integer' => 'L\'ordre doit être un entier.',
-            'order.min' => 'L\'ordre doit être au minimum 1.',
         ];
     }
 }

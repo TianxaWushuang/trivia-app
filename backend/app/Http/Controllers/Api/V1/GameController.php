@@ -2,17 +2,21 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Events\GameStateUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreGameRequest;
 use App\Http\Requests\UpdateGameRequest;
+use App\Http\Resources\GamePlayerResource;
 use App\Http\Resources\GameResource;
 use App\Models\Game;
+use App\Models\GamePlayer;
 use App\Models\GameQuestionState;
 use App\Models\Question;
 use App\Models\Round;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -37,7 +41,9 @@ class GameController extends Controller
         $game = Game::with([
             'currentRound',
             'currentQuestion',
-            'questionStates' => fn (Builder $query) => $query->where('status', GameQuestionState::STATUS_PLAYED),
+            'buzzedPlayer',
+            'players.player',
+            'questionStates' => fn ($query) => $query->where('status', GameQuestionState::STATUS_PLAYED),
         ])
             ->where('room_code', $roomCode)
             ->where('status', 1)
@@ -119,24 +125,150 @@ class GameController extends Controller
             $game->update([
                 'current_round_id' => $currentRoundId,
                 'current_question_id' => $currentQuestionId,
+                'buzzer_open' => $currentQuestionId !== null,
+                'buzzed_player_id' => null,
             ]);
 
             return $game;
         }, attempts: 3);
 
+        $game->load([
+            'currentRound',
+            'currentQuestion',
+            'buzzedPlayer',
+            'players.player',
+            'questionStates' => fn ($query) => $query->where('status', GameQuestionState::STATUS_PLAYED),
+        ]);
+
+        GameStateUpdated::dispatch(
+            $game,
+            $game->current_question_id === null ? 'question_closed' : 'question_selected',
+        );
+
         return response()->json([
-            'game' => new GameResource($game->load([
-                'currentRound',
-                'currentQuestion',
-                'questionStates' => fn (Builder $query) => $query->where('status', GameQuestionState::STATUS_PLAYED),
-            ])),
+            'game' => new GameResource($game),
         ]);
     }
 
-    public function destroy(Request $request, string $roomCode): JsonResponse
+    public function addPlayer(Request $request, string $roomCode): JsonResponse
     {
         $game = $this->findHostedGame($request, $roomCode);
-        $game->update(['status' => 0]);
+        $validated = $request->validate([
+            'player_id' => ['required', 'integer', 'exists:players,id,status,1'],
+        ]);
+
+        $gamePlayer = GamePlayer::query()->firstOrCreate(
+            [
+                'game_id' => $game->id,
+                'player_id' => $validated['player_id'],
+            ],
+            [
+                'score' => 0,
+                'status' => 1,
+            ],
+        );
+
+        if ((int) $gamePlayer->status !== 1) {
+            $gamePlayer->update(['status' => 1]);
+        }
+
+        $gamePlayer->load('player');
+        GameStateUpdated::dispatch(
+            $game->fresh(['currentRound', 'currentQuestion', 'buzzedPlayer', 'players.player']),
+            'player_joined',
+        );
+
+        return response()->json([
+            'game_player' => new GamePlayerResource($gamePlayer),
+        ], 201);
+    }
+
+    public function buzz(Request $request, string $roomCode): JsonResponse
+    {
+        $validated = $request->validate([
+            'player_id' => ['required', 'integer', 'exists:players,id,status,1'],
+        ]);
+
+        $game = DB::transaction(function () use ($roomCode, $validated): Game {
+            $game = Game::query()
+                ->where('room_code', $roomCode)
+                ->where('status', 1)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $playerIsInGame = GamePlayer::query()
+                ->where('game_id', $game->id)
+                ->where('player_id', $validated['player_id'])
+                ->where('status', 1)
+                ->exists();
+
+            if (! $playerIsInGame) {
+                throw ValidationException::withMessages([
+                    'player_id' => 'This player is not an active participant in the game.',
+                ]);
+            }
+
+            if (! $game->buzzer_open) {
+                throw ValidationException::withMessages([
+                    'player_id' => 'The buzzer is not open.',
+                ]);
+            }
+
+            if ($game->buzzed_player_id !== null) {
+                throw ValidationException::withMessages([
+                    'player_id' => 'A player has already buzzed.',
+                ]);
+            }
+
+            $game->update([
+                'buzzer_open' => false,
+                'buzzed_player_id' => $validated['player_id'],
+            ]);
+
+            return $game;
+        }, attempts: 3);
+
+        $game->load(['buzzedPlayer', 'players.player']);
+        GameStateUpdated::dispatch($game, 'player_buzzed');
+
+        return response()->json([
+            'game' => new GameResource($game),
+        ]);
+    }
+
+    public function resetBuzzer(Request $request, string $roomCode): JsonResponse
+    {
+        $game = $this->findHostedGame($request, $roomCode);
+
+        if ($game->current_question_id === null) {
+            throw ValidationException::withMessages([
+                'current_question_id' => 'A question must be selected before the buzzer can be opened.',
+            ]);
+        }
+
+        $game->update([
+            'buzzer_open' => true,
+            'buzzed_player_id' => null,
+        ]);
+
+        $game->load(['currentRound', 'currentQuestion', 'buzzedPlayer', 'players.player']);
+        GameStateUpdated::dispatch($game, 'buzzer_reset');
+
+        return response()->json([
+            'game' => new GameResource($game),
+        ]);
+    }
+
+    public function destroy(Request $request, string $roomCode): Response
+    {
+        $game = $this->findHostedGame($request, $roomCode);
+        $game->update([
+            'status' => 0,
+            'buzzer_open' => false,
+            'buzzed_player_id' => null,
+        ]);
+
+        GameStateUpdated::dispatch($game->fresh(), 'game_ended');
 
         return response()->noContent();
     }

@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\QuestionType;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,9 +11,7 @@ class Answer extends Model
 {
     protected $fillable = [
         'question_id',
-        'type',
         'content',
-        'is_correct',
         'media_path',
         'original_name',
         'mime_type',
@@ -22,8 +19,7 @@ class Answer extends Model
     ];
 
     protected $casts = [
-        'type' => QuestionType::class,
-        'is_correct' => 'boolean',
+        'size' => 'integer',
     ];
 
     protected $appends = ['media_url'];

@@ -18,7 +18,6 @@ class ThemeResource extends JsonResource
             'id' => $this->id,
             'round_id' => $this->round_id,
             'title' => $this->title,
-            'order' => (int) $this->order,
             'status' => $this->status,
             'questions_count' => $this->whenCounted('questions'),
             'created_at' => $this->created_at?->toIso8601String(),

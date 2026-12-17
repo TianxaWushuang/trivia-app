@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Enums\QuestionType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreAnswerRequest;
 use App\Http\Requests\UpdateAnswerRequest;
@@ -25,13 +24,11 @@ class AnswerController extends Controller
     {
         $question = Question::findOrFail($question);
         $validated = $request->validated();
-        $mediaData = $this->storeMedia($request, $validated['type']);
+        $mediaData = $this->storeMedia($request);
 
         try {
             $answer = $question->answers()->create([
-                'type' => $validated['type'],
                 'content' => $validated['content'] ?? null,
-                'is_correct' => $validated['is_correct'],
                 ...$mediaData,
             ]);
         } catch (\Throwable $exception) {
@@ -57,30 +54,31 @@ class AnswerController extends Controller
         $answer = $this->findAnswer($question, $answer);
         $validated = $request->validated();
         $oldMediaPath = $answer->media_path;
-        $type = isset($validated['type']) ? QuestionType::from($validated['type']) : $answer->type;
-        $updateData = [
-            'type' => $type,
-            'content' => $type === QuestionType::TEXT ? ($validated['content'] ?? $answer->content) : null,
-            'is_correct' => $validated['is_correct'] ?? $answer->is_correct,
-        ];
+        $updateData = [];
         $newMediaPath = null;
 
-        if ($type === QuestionType::TEXT) {
-            $updateData += $this->emptyMediaData();
-        } elseif ($request->hasFile('media')) {
-            $mediaData = $this->storeMedia($request, $type->value);
-            $newMediaPath = $mediaData['media_path'];
-            $updateData = array_merge($updateData, $mediaData);
+        if (array_key_exists('content', $validated)) {
+            $updateData['content'] = $validated['content'];
         }
 
-        try {
-            $answer->update($updateData);
-        } catch (\Throwable $exception) {
-            if ($newMediaPath !== null) {
-                Storage::disk('public')->delete($newMediaPath);
-            }
+        if ($request->hasFile('media')) {
+            $mediaData = $this->storeMedia($request);
+            $newMediaPath = $mediaData['media_path'];
+            $updateData = array_merge($updateData, $mediaData);
+        } elseif ($request->boolean('remove_media')) {
+            $updateData = array_merge($updateData, $this->emptyMediaData());
+        }
 
-            throw $exception;
+        if ($updateData !== []) {
+            try {
+                $answer->update($updateData);
+            } catch (\Throwable $exception) {
+                if ($newMediaPath !== null) {
+                    Storage::disk('public')->delete($newMediaPath);
+                }
+
+                throw $exception;
+            }
         }
 
         if ($oldMediaPath !== null && $oldMediaPath !== $answer->media_path) {
@@ -107,14 +105,14 @@ class AnswerController extends Controller
     /**
      * @return array{media_path: ?string, original_name: ?string, mime_type: ?string, size: ?int}
      */
-    private function storeMedia(StoreAnswerRequest|UpdateAnswerRequest $request, string $type): array
+    private function storeMedia(StoreAnswerRequest|UpdateAnswerRequest $request): array
     {
         if (! $request->hasFile('media')) {
             return $this->emptyMediaData();
         }
 
         $file = $request->file('media');
-        $path = $file->storeAs('answers/'.$type, 'answer_'.$type.'_'.$file->hashName(), 'public');
+        $path = $file->store('answers', 'public');
 
         if ($path === false) {
             abort(500, 'Answer media could not be stored.');
